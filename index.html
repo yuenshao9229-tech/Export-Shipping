@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Container Shipment Message</title>
+<style>
+:root{color-scheme:light;--bg:#e9eef0;--card:#fff;--ink:#13262f;--line:#b8c6cc;--go:#0b7a53;--on:#fff;--msg:#d9f5cf}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0f1a20;--card:#1a2a32;--ink:#e6eff2;--line:#3d545f;--go:#35c48a;--on:#06251a;--msg:#124b3a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,"PingFang SC",sans-serif}
+main{max-width:30rem;margin:auto;padding:16px}
+h1{font-size:1.4rem;margin:0 0 12px}
+label{display:block;font-size:.85rem;margin:10px 0 4px}
+input,select,textarea,button{width:100%;font:inherit;color:inherit;background:var(--card);padding:10px;border:1px solid var(--line);border-radius:8px}
+pre{background:var(--msg);border-radius:12px 12px 12px 2px;padding:14px;white-space:pre-wrap;font:inherit;margin:16px 0}
+button{margin-bottom:8px}
+#copy{background:var(--go);color:var(--on);border:0;font-weight:700;padding:14px}
+</style>
+</head>
+<body>
+<main>
+<h1>Container Shipment Message</h1>
+<label for="date">Date</label><input type="date" id="date">
+<label for="dest">Destination</label><select id="dest"><option value="">Select</option><option>WUXI</option><option>KORAT</option><option>TEPARUK</option><option>KORAT &amp; TEPARUK</option></select>
+<label for="truck">Truck</label><select id="truck"><option value="">None</option><option>Truck 1</option><option>Truck 2</option><option>Truck 3</option><option>Truck 4</option><option>Truck 5</option></select>
+<label for="ship">Shipment No (one per line)</label><textarea id="ship" rows="3" autocapitalize="characters"></textarea>
+<label for="fo">Freight Order No (one per line)</label><textarea id="fo" rows="2" inputmode="numeric"></textarea>
+<label for="fwd">Forwarder Name</label><input id="fwd">
+<label for="plate">Truck Plate No</label><input id="plate" autocapitalize="characters">
+<label for="cont">Container No</label><input id="cont" autocapitalize="characters">
+<label for="pkgs">Total Packages</label><input id="pkgs" inputmode="numeric">
+<pre id="out"></pre>
+<button id="copy" type="button">Copy message</button>
+<button id="clear" type="button">Clear for next truck</button>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const up=id=>$(id).value.trim().toUpperCase();
+const bold=id=>up(id).split(/[\n,]+/).map(s=>s.trim()).filter(Boolean).map(s=>'*'+s+'*').join('\n');
+const M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function today(){const d=new Date(),p=n=>String(n).padStart(2,'0');$('date').value=`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`}
+let msg='';
+const star=v=>v?'*'+v+'*':'';
+function draw(){
+const [y,m,d]=$('date').value.split('-');
+const date=y?`${+d} ${M[m-1]} ${y}`:'';
+msg=[
+[star(`${date} ${up('dest')}`.trim()),star($('truck').value)].filter(Boolean).join('\n\n'),
+`Shipment No:\n${bold('ship')}`,
+`Freight Order No:\n${bold('fo')}`,
+`Forwarder Name: ${star($('fwd').value.trim())}`,
+`Truck Plate No: ${star(up('plate'))}`,
+`Container No: ${star(up('cont'))}`,
+`Total Packages: ${star($('pkgs').value.trim()&&$('pkgs').value.trim()+' pkgs')}`
+].join('\n\n');
+$('out').replaceChildren(...msg.split(/\*([^*\n]+)\*/).map((t,i)=>{if(i%2===0)return t;const b=document.createElement('b');b.textContent=t;return b}));
+$('copy').textContent='Copy message';
+}
+document.addEventListener('input',draw);
+$('clear').onclick=()=>{['dest','truck','ship','fo','plate','cont','pkgs'].forEach(i=>$(i).value='');$('fwd').value='';today();draw()};
+$('copy').onclick=async()=>{
+let ok=false;
+try{await navigator.clipboard.writeText(msg);ok=true}catch(e){}
+$('copy').textContent=ok?'Copied. Paste it in WhatsApp':'Copy failed. Press and hold the message to copy';
+};
+today();draw();
+</script>
+</body>
+</html>
